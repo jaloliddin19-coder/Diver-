@@ -3,7 +3,7 @@
 // ║  YANGILASH: CACHE_NAME raqamini o'zgartiring            ║
 // ║  Masalan: 'jm-v3.8' → 'jm-v3.8'                        ║
 // ╚══════════════════════════════════════════════════════════╝
-const CACHE_NAME = 'jm-v202605210002';
+const CACHE_NAME = 'jm-v202612050001';
 
 // Asosiy fayllar — har doim keshda bo'ladi
 const CORE_FILES = [
@@ -94,7 +94,7 @@ self.addEventListener('activate', e => {
 // Strategiya:
 //   Firebase/Google → Har doim to'g'ridan to'g'ri tarmoqdan
 //   /apps/* fayllar → Kesh birinchi (oflayn ishlaydi)
-//   Boshqa fayllar  → Kesh birinchi + fon yangilash
+//   Boshqa fayllar  → Tarmoq birinchi (yangi versiya), oflayn bo'lsa kesh
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   const url = e.request.url;
@@ -128,23 +128,16 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // Asosiy fayllar — Stale-While-Revalidate (limit tejaydi!)
-  // Keshdan darhol ber + fon yangilash
+  // Asosiy fayllar — NETWORK-FIRST: avval tarmoqdan (yangi versiya),
+  // internet bo'lmasa keshdan beradi
   e.respondWith(
-    caches.open(CACHE_NAME).then(cache => {
-      return cache.match(e.request).then(cached => {
-        const networkFetch = fetch(e.request).then(response => {
-          if (response && response.status === 200 && e.request.method === 'GET') {
-            cache.put(e.request, response.clone());
-          }
-          return response;
-        }).catch(() => cached);
-
-        // Kesh bor → darhol ber, fon yangilanadi (limit tejaydi)
-        // Kesh yo'q → tarmoqdan kut
-        return cached || networkFetch;
-      });
-    })
+    fetch(e.request).then(response => {
+      if (response && response.status === 200) {
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then(c => c.put(e.request, copy));
+      }
+      return response;
+    }).catch(() => caches.match(e.request))
   );
 });
 
