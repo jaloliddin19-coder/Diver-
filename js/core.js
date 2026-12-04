@@ -233,7 +233,14 @@ function setupFirebaseListener() {
         }
       }
     }
-  }, err => { console.warn('Firebase listen error:', err); });
+  }, err => {
+    console.warn('Firebase listen error:', err);
+    // Ulanish/ruxsat xatosi: foydalanuvchi eski (lokal) ma'lumotni ko'rayotganini bilsin
+    if (!window._fbErrShown) {
+      window._fbErrShown = true;
+      toast('⚠️ Ma\'lumot yangilanmadi — eski ma\'lumot ko\'rsatilyapti. Internetni tekshiring.', 6000);
+    }
+  });
 }
 
 // Push initial data if Firebase is empty
